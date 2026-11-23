@@ -139,6 +139,11 @@ public class SentencePracticeController {
         db.update("DELETE FROM user_sentence_learning WHERE user_id=? AND sentence_id=?",user.id(),id);return ApiResponse.ok(result(id));
     }
     private Result result(long id){return db.query("SELECT id,reference_translation,explanation FROM sentence_question WHERE id=?",(r,n)->new Result(r.getLong(1),r.getString(2),r.getString(3)),id).stream().findFirst().orElseThrow(()->error(HttpStatus.NOT_FOUND,"SENTENCE_NOT_FOUND","句子不存在"));}
+    @GetMapping("/sentences/{id}/translations/{requestId}")
+    public ApiResponse<Result> translationReceipt(@PathVariable @Positive long id,@PathVariable @Pattern(regexp="[A-Za-z0-9_-]{8,64}") String requestId) {
+        var saved=db.queryForObject("SELECT COUNT(*) FROM sentence_translation_record WHERE user_id=? AND sentence_id=? AND request_id=?",Long.class,user.id(),id,requestId);
+        return ApiResponse.ok(saved==null || saved==0?null:result(id));
+    }
     @GetMapping("/sentences/{id}/history") public ApiResponse<List<Record>> history(@PathVariable long id,@RequestParam(defaultValue="0") @Min(0) int offset,@RequestParam(defaultValue="50") @Min(1) @Max(100) int limit){if(offset<0 || limit<1 || limit>100)throw error(HttpStatus.BAD_REQUEST,"INVALID_PARAMETER","分页参数无效");existing(id);return ApiResponse.ok(db.query("SELECT id,translation,created_at FROM sentence_translation_record WHERE user_id=? AND sentence_id=? ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?",(r,n)->new Record(r.getLong(1),r.getString(2),r.getTimestamp(3).toLocalDateTime()),user.id(),id,limit,offset));}
     private LocalDate parseDate(String value) {
         try { return LocalDate.parse(value); }

@@ -54,6 +54,12 @@ public class SentenceBankService {
     }
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
     public ManagedQuestion detail(long id) {access.require();return view(find(id,false));}
+    @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
+    public ManagedQuestion match(String englishText) {
+        access.require();
+        var question=questions.selectOneByQuery(QueryWrapper.create().where(column("content_hash").eq(hash(trimSpaces(englishText)))));
+        return question==null?null:view(question);
+    }
     @Transactional
     public ManagedQuestion create(SentenceQuestionWriteRequest request) {
         access.require();context.lockUser(user.id());validateWords(request.getWordIds());
@@ -97,6 +103,12 @@ public class SentenceBankService {
             var entry=new SentenceImportItem();entry.setBatchId(batch.getId());entry.setRowNumber(row.line());entry.setSentenceId(question.getId());requireWrite(importItems.insert(entry));
         }
         return imported(batch);
+    }
+    @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
+    public Imported receipt(String requestId) {
+        access.require();
+        var prior=imports.selectOneByQuery(QueryWrapper.create().where(column("user_id").eq(user.id())).and(column("request_id").eq(requestId)));
+        return prior==null?null:imported(prior);
     }
     private record ParsedRow(int line,SentenceQuestionWriteRequest request,String problem) {}
     private record Prepared(Preview preview,List<ParsedRow> rows) {}
