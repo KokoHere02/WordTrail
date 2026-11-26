@@ -24,6 +24,18 @@ public class WordController {
     private final JdbcTemplate db;
 
     public record WordForm(String form, String formType) {}
+    public record Phrase(long id, String text, String translation) {}
+
+    @GetMapping("/{wordId}/phrases")
+    public ApiResponse<List<Phrase>> phrases(@PathVariable @Positive long wordId) {
+        return ApiResponse.ok(db.query("""
+            SELECT p.id, p.text, p.translation
+            FROM word_phrase wp JOIN phrase p ON p.id = wp.phrase_id
+            WHERE wp.word_id = ? AND p.status = 'ACTIVE'
+            ORDER BY wp.sort_order, wp.phrase_id LIMIT 3
+            """, (row, index) -> new Phrase(row.getLong(1), row.getString(2), row.getString(3)), wordId));
+    }
+
     public record LookupWord(long id, String word, String phonetic, String translation) {}
 
     @GetMapping("/{wordId}/related")

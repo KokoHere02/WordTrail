@@ -72,6 +72,30 @@ CREATE TABLE `word` (
   KEY `idx_word` (`word`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='单词基础表';
 
+CREATE TABLE `phrase` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `text` varchar(255) NOT NULL,
+  `normalized_text` varchar(255) COLLATE utf8mb4_bin NOT NULL,
+  `translation` text NOT NULL,
+  `source` varchar(64) NOT NULL,
+  `status` varchar(16) NOT NULL DEFAULT 'PENDING',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_phrase_normalized` (`normalized_text`),
+  CONSTRAINT `chk_phrase_status` CHECK (`status` IN ('PENDING','ACTIVE','DISABLED'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `word_phrase` (
+  `word_id` bigint unsigned NOT NULL,
+  `phrase_id` bigint unsigned NOT NULL,
+  `sort_order` int unsigned NOT NULL DEFAULT 0,
+  PRIMARY KEY (`word_id`,`phrase_id`),
+  KEY `idx_word_phrase_display` (`word_id`,`sort_order`,`phrase_id`),
+  CONSTRAINT `fk_word_phrase_word` FOREIGN KEY (`word_id`) REFERENCES `word` (`id`),
+  CONSTRAINT `fk_word_phrase_phrase` FOREIGN KEY (`phrase_id`) REFERENCES `phrase` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 CREATE TABLE `word_form` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `word_id` bigint unsigned NOT NULL,

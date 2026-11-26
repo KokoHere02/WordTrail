@@ -2102,6 +2102,31 @@ class LearningIntegrationTests {
         return get("/api/learning/weak-words?source="+source,tokenA);
     }
 
+    @Test void learningPageGetsThreeOrderedActivePhrasesForItsWord() throws Exception {
+        var db = new org.springframework.jdbc.core.JdbcTemplate(dataSource);
+        long wordId = wordIds.getFirst();
+        var statuses = List.of("PENDING", "DISABLED", "ACTIVE", "ACTIVE", "ACTIVE", "ACTIVE");
+        try {
+            for (int i = 0; i < statuses.size(); i++) {
+                String text = prefix + " phrase " + i;
+                db.update("INSERT INTO phrase(text,normalized_text,translation,source,status) VALUES(?,?,?,?,?)",
+                    text, text, "释义" + i, prefix, statuses.get(i));
+                db.update("INSERT INTO word_phrase SELECT ?,id,? FROM phrase WHERE normalized_text=?",
+                    wordId, i < 2 ? 0 : 10 - i, text);
+            }
+            var result = get("/api/words/" + wordId + "/phrases", tokenA);
+            assertEquals(3, result.size());
+            for (int i = 0; i < 3; i++) {
+                assertEquals(prefix + " phrase " + (5 - i), result.get(i).get("text").asText());
+                assertEquals("释义" + (5 - i), result.get(i).get("translation").asText());
+            }
+            assertTrue(get("/api/words/" + wordIds.get(1) + "/phrases", tokenA).isEmpty());
+        } finally {
+            db.update("DELETE FROM word_phrase WHERE phrase_id IN (SELECT id FROM phrase WHERE source=?)", prefix);
+            db.update("DELETE FROM phrase WHERE source=?", prefix);
+        }
+    }
+
     @Test void wordDetailsShowOnlyOwnPersonalBooksAndCurrentPlanWithoutInventingHistory() throws Exception {
         long word=wordIds.get(1); associate(ownBook,word,1); associate(otherBook,word,1);
         var before=get("/api/words/"+word,tokenA);
