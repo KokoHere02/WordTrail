@@ -49,5 +49,9 @@ build/
 /backups/
 /AGENTS.md
 /docs/PHONE_AUTH.md
-/deploy/test-update.sh
 /scripts/*.ps1
+
+### Server-side deployment bundle (kept on the server, not versioned) ###
+/deploy/
+/docker-compose.yml
+/docker-compose.*.yml
